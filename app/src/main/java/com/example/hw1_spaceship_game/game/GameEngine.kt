@@ -75,7 +75,7 @@ class GameEngine {
     }
 
     /**
-     * Executes discrete matrix grid step movement based on guyhon/Spaceship_Game logic:
+     * Executes discrete matrix grid step movement logic:
      * 1. Advances active asteroids by 1 grid row step (row -> row + 1).
      * 2. Spawns new asteroid at row 0.
      * 3. Checks collision when an asteroid reaches SPACESHIP_ROW (row 5).

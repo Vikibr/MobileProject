@@ -118,7 +118,7 @@ fun ThreeLaneGameArea(
                 }
             }
 
-            // Render Moving Asteroids (Direct matrix grid cell positioning matching guyhon/Spaceship_Game)
+            // Render Moving Asteroids (Direct matrix grid cell positioning)
             for (asteroid in gameState.activeAsteroids) {
                 val yPos = asteroid.row * rowHeightPx + (rowHeightPx / 2f) - (astSizePx / 2f)
                 val xPos = asteroid.lane * laneWidthPx + (laneWidthPx / 2f) - (astSizePx / 2f)
