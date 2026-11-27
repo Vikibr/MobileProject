@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Main Spaceship Body -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M48,8 L58,40 L76,56 L76,74 L58,66 L58,82 L48,78 L38,82 L38,66 L20,74 L20,56 L38,40 Z" />
+    <!-- Wings & Thrusters Highlight -->
+    <path
+        android:fillColor="#FF2A6D"
+        android:pathData="M48,16 L54,38 L68,52 L68,64 L54,58 L48,54 L42,58 L28,64 L28,52 L42,38 Z" />
+    <!-- Cockpit Glass -->
+    <path
+        android:fillColor="#05D9E8"
+        android:pathData="M48,22 C52,22 54,28 54,34 C54,40 52,44 48,44 C44,44 42,40 42,34 C42,28 44,22 48,22 Z" />
+    <!-- Thruster Flame -->
+    <path
+        android:fillColor="#FF6000"
+        android:pathData="M44,82 L48,94 L52,82 Z" />
+</vector>

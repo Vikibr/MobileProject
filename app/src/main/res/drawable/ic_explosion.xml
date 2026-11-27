@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Outer Flash -->
+    <path
+        android:fillColor="#FF2A6D"
+        android:pathData="M48,2 L58,24 L82,10 L70,34 L94,48 L70,62 L82,86 L58,72 L48,94 L38,72 L14,86 L26,62 L2,48 L26,34 L14,10 L38,24 Z" />
+    <!-- Inner Flame -->
+    <path
+        android:fillColor="#FF6000"
+        android:pathData="M48,16 L54,32 L70,22 L62,38 L78,48 L62,58 L70,74 L54,64 L48,80 L42,64 L26,74 L34,58 L18,48 L34,38 L26,22 L42,32 Z" />
+    <!-- Core Glow -->
+    <path
+        android:fillColor="#FFE600"
+        android:pathData="M48,28 L52,40 L64,34 L58,44 L70,48 L58,52 L64,62 L52,56 L48,68 L44,56 L32,62 L38,52 L26,48 L38,44 L32,34 L44,40 Z" />
+</vector>
