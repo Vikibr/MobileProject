@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,9 +56,11 @@ fun ThreeLaneGameArea(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = 70.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp)
     ) {
-        // 1. Top HUD Bar
+        // 1. Top HUD Bar (Safely below status/notification bar)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -121,7 +125,7 @@ fun ThreeLaneGameArea(
                 }
             }
 
-            // Render Moving Asteroids (Direct matrix grid cell positioning matching guyhon/Spaceship_Game)
+            // Render Moving Asteroids
             for (asteroid in gameState.activeAsteroids) {
                 val yPos = asteroid.row * rowHeightPx + (rowHeightPx / 2f) - (astSizePx / 2f)
                 val xPos = asteroid.lane * laneWidthPx + (laneWidthPx / 2f) - (astSizePx / 2f)
@@ -164,7 +168,7 @@ fun ThreeLaneGameArea(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 3. Arrow-Only Bottom Controls (Left and Right Arrow Buttons)
+        // 3. Arrow-Only Bottom Controls (Safely above system navigation buttons)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
