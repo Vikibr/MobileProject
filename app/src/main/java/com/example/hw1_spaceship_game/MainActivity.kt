@@ -15,10 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.hw1_spaceship_game.game.GameEngine
-import com.example.hw1_spaceship_game.game.GameScreen
-import com.example.hw1_spaceship_game.ui.screens.GameOverScreen
 import com.example.hw1_spaceship_game.ui.screens.GameplayScreen
-import com.example.hw1_spaceship_game.ui.screens.MainMenuScreen
 import com.example.hw1_spaceship_game.ui.theme.HW1SpaceshipGameTheme
 
 class MainActivity : ComponentActivity() {
@@ -58,25 +55,6 @@ fun SpaceshipGameApp() {
         }
     }
 
-    when (gameEngine.gameState.screen) {
-        GameScreen.MAIN_MENU -> {
-            MainMenuScreen(
-                gameState = gameEngine.gameState,
-                onSelectSpeed = { speed -> gameEngine.selectSpeed(speed) },
-                onStartGame = { gameEngine.startGame() }
-            )
-        }
-
-        GameScreen.GAMEPLAY -> {
-            GameplayScreen(gameEngine = gameEngine)
-        }
-
-        GameScreen.GAME_OVER -> {
-            GameOverScreen(
-                gameState = gameEngine.gameState,
-                onRestart = { gameEngine.startGame() },
-                onMainMenu = { gameEngine.goToMainMenu() }
-            )
-        }
-    }
+    // Launch directly into gameplay screen
+    GameplayScreen(gameEngine = gameEngine)
 }

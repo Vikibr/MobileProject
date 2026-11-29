@@ -1,9 +1,7 @@
 package com.example.hw1_spaceship_game.game
 
 enum class GameScreen {
-    MAIN_MENU,
-    GAMEPLAY,
-    GAME_OVER
+    GAMEPLAY
 }
 
 enum class GameSpeed(val label: String, val tickIntervalMs: Long) {
@@ -19,7 +17,7 @@ data class Asteroid(
 )
 
 data class GameState(
-    val screen: GameScreen = GameScreen.MAIN_MENU,
+    val screen: GameScreen = GameScreen.GAMEPLAY,
     val currentLane: Int = 1, // 0 = Left, 1 = Center, 2 = Right
     val lives: Int = 3,
     val score: Int = 0,

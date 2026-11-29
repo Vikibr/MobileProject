@@ -24,7 +24,7 @@ class GameEngine {
         gameState = gameState.copy(speed = speed)
     }
 
-    fun startGame() {
+    fun resetGame() {
         gameState = gameState.copy(
             screen = GameScreen.GAMEPLAY,
             currentLane = 1,
@@ -38,7 +38,7 @@ class GameEngine {
     }
 
     fun moveLeft(context: Context, onToast: (String) -> Unit) {
-        if ((gameState.screen != GameScreen.GAMEPLAY) || gameState.isPaused) return
+        if (gameState.isPaused) return
         if (gameState.currentLane > 0) {
             val newLane = gameState.currentLane - 1
             gameState = gameState.copy(currentLane = newLane)
@@ -47,7 +47,7 @@ class GameEngine {
     }
 
     fun moveRight(context: Context, onToast: (String) -> Unit) {
-        if ((gameState.screen != GameScreen.GAMEPLAY) || gameState.isPaused) return
+        if (gameState.isPaused) return
         if (gameState.currentLane < TOTAL_LANES - 1) {
             val newLane = gameState.currentLane + 1
             gameState = gameState.copy(currentLane = newLane)
@@ -56,22 +56,11 @@ class GameEngine {
     }
 
     fun pauseGame() {
-        if (gameState.screen == GameScreen.GAMEPLAY) {
-            gameState = gameState.copy(isPaused = true)
-        }
+        gameState = gameState.copy(isPaused = true)
     }
 
     fun resumeGame() {
-        if (gameState.screen == GameScreen.GAMEPLAY) {
-            gameState = gameState.copy(isPaused = false)
-        }
-    }
-
-    fun goToMainMenu() {
-        gameState = gameState.copy(
-            screen = GameScreen.MAIN_MENU,
-            isPaused = false,
-        )
+        gameState = gameState.copy(isPaused = false)
     }
 
     /**
@@ -79,9 +68,10 @@ class GameEngine {
      * 1. Advances active asteroids by 1 grid row step (row -> row + 1).
      * 2. Spawns new asteroid at row 0.
      * 3. Checks collision when an asteroid reaches SPACESHIP_ROW (row 5).
+     * 4. Automatically restarts with 3 lives when lives reach 0.
      */
     fun gameTick(context: Context, onToast: (String) -> Unit) {
-        if ((gameState.screen != GameScreen.GAMEPLAY) || gameState.isPaused) return
+        if (gameState.isPaused) return
 
         // 1. Advance existing asteroids by 1 row step
         val updatedAsteroids = mutableListOf<Asteroid>()
@@ -119,14 +109,12 @@ class GameEngine {
         }
 
         // 3. Collision detection at bottom row (SPACESHIP_ROW)
-        val remainingExplosions = mutableListOf<Pair<Int, Int>>()
         var newLives = gameState.lives
         var hasCrashThisTick = false
 
         val finalAsteroids = updatedAsteroids.map { ast ->
             if (ast.row == SPACESHIP_ROW && ast.lane == gameState.currentLane && !ast.hasHitPlayer) {
                 hasCrashThisTick = true
-                remainingExplosions.add(Pair(ast.lane, ast.row))
                 ast.copy(hasHitPlayer = true)
             } else {
                 ast
@@ -136,28 +124,33 @@ class GameEngine {
         if (hasCrashThisTick) {
             newLives -= 1
             VibrationHelper.triggerVibration(context, 500L)
-            onToast("Crash! -1 Life")
         }
 
         val newScore = gameState.score + newlyScoredPoints
         val newHighScore = maxOf(gameState.highScore, newScore)
 
         if (newLives <= 0) {
+            // Automatically restart game with 3 lives when reaching 0 lives
+            onToast("Game Over! Restarting...")
             gameState = gameState.copy(
-                lives = 0,
-                score = newScore,
+                screen = GameScreen.GAMEPLAY,
+                currentLane = 1,
+                lives = 3,
+                score = 0,
                 highScore = newHighScore,
-                screen = GameScreen.GAME_OVER,
-                activeAsteroids = finalAsteroids,
-                activeExplosions = remainingExplosions,
+                activeAsteroids = emptyList(),
+                activeExplosions = emptyList(),
             )
+            spawnCounter = 0
         } else {
+            if (hasCrashThisTick) {
+                onToast("Crash! -1 Life")
+            }
             gameState = gameState.copy(
                 lives = newLives,
                 score = newScore,
                 highScore = newHighScore,
                 activeAsteroids = finalAsteroids,
-                activeExplosions = remainingExplosions,
             )
         }
     }
@@ -167,30 +160,33 @@ class GameEngine {
             it.row == SPACESHIP_ROW && it.lane == newLane && !it.hasHitPlayer
         } ?: return
 
-        val updatedAsteroids = gameState.activeAsteroids.map {
-            if (it.id == hitAsteroid.id) it.copy(hasHitPlayer = true) else it
-        }
-
         val newLives = gameState.lives - 1
         val newHighScore = maxOf(gameState.highScore, gameState.score)
 
         VibrationHelper.triggerVibration(context, 500L)
-        onToast("Crash! -1 Life")
 
         if (newLives <= 0) {
+            // Automatically restart game with 3 lives when reaching 0 lives
+            onToast("Game Over! Restarting...")
             gameState = gameState.copy(
-                lives = 0,
+                screen = GameScreen.GAMEPLAY,
+                currentLane = 1,
+                lives = 3,
+                score = 0,
                 highScore = newHighScore,
-                screen = GameScreen.GAME_OVER,
-                activeAsteroids = updatedAsteroids,
-                activeExplosions = listOf(Pair(newLane, SPACESHIP_ROW)),
+                activeAsteroids = emptyList(),
+                activeExplosions = emptyList(),
             )
+            spawnCounter = 0
         } else {
+            onToast("Crash! -1 Life")
+            val updatedAsteroids = gameState.activeAsteroids.map {
+                if (it.id == hitAsteroid.id) it.copy(hasHitPlayer = true) else it
+            }
             gameState = gameState.copy(
                 lives = newLives,
                 highScore = newHighScore,
                 activeAsteroids = updatedAsteroids,
-                activeExplosions = listOf(Pair(newLane, SPACESHIP_ROW)),
             )
         }
     }
