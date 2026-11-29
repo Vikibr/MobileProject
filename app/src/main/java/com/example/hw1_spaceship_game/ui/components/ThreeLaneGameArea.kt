@@ -32,11 +32,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hw1_spaceship_game.R
+import com.example.hw1_spaceship_game.game.Asteroid
 import com.example.hw1_spaceship_game.game.GameState
+import com.example.hw1_spaceship_game.ui.theme.HW1SpaceshipGameTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -118,7 +121,7 @@ fun ThreeLaneGameArea(
                 }
             }
 
-            // Render Moving Asteroids (Direct matrix grid cell positioning)
+            // Render Moving Asteroids (Direct matrix grid cell positioning matching guyhon/Spaceship_Game)
             for (asteroid in gameState.activeAsteroids) {
                 val yPos = asteroid.row * rowHeightPx + (rowHeightPx / 2f) - (astSizePx / 2f)
                 val xPos = asteroid.lane * laneWidthPx + (laneWidthPx / 2f) - (astSizePx / 2f)
@@ -208,6 +211,27 @@ fun ThreeLaneGameArea(
                     modifier = Modifier.size(44.dp)
                 )
             }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun ThreeLaneGameAreaPreview() {
+    HW1SpaceshipGameTheme {
+        StarfieldBackground {
+            ThreeLaneGameArea(
+                gameState = GameState(
+                    lives = 3,
+                    score = 120,
+                    activeAsteroids = listOf(
+                        Asteroid(id = 1L, lane = 0, row = 1),
+                        Asteroid(id = 2L, lane = 2, row = 3)
+                    )
+                ),
+                onMoveLeft = {},
+                onMoveRight = {}
+            )
         }
     }
 }
