@@ -1,15 +1,19 @@
 package com.example.hw1_spaceship_game.game
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.example.hw1_spaceship_game.utils.VibrationHelper
+import com.example.hw1_spaceship_game.utilities.SharedPreferencesManager
+import com.example.hw1_spaceship_game.utilities.SignalManager
 import kotlin.random.Random
 
 class GameEngine {
 
-    var gameState by mutableStateOf(GameState())
+    var gameState by mutableStateOf(
+        GameState(
+            highScore = SharedPreferencesManager.getInstance().getHighScore()
+        )
+    )
         private set
 
     private var nextAsteroidId = 1L
@@ -20,21 +24,21 @@ class GameEngine {
         const val SPACESHIP_ROW = 5
     }
 
-    fun moveLeft(context: Context, onToast: (String) -> Unit) {
+    fun moveLeft() {
         if (gameState.isPaused) return
         if (gameState.currentLane > 0) {
             val newLane = gameState.currentLane - 1
             gameState = gameState.copy(currentLane = newLane)
-            checkImmediateCollision(context, newLane, onToast)
+            checkImmediateCollision(newLane)
         }
     }
 
-    fun moveRight(context: Context, onToast: (String) -> Unit) {
+    fun moveRight() {
         if (gameState.isPaused) return
         if (gameState.currentLane < TOTAL_LANES - 1) {
             val newLane = gameState.currentLane + 1
             gameState = gameState.copy(currentLane = newLane)
-            checkImmediateCollision(context, newLane, onToast)
+            checkImmediateCollision(newLane)
         }
     }
 
@@ -53,7 +57,7 @@ class GameEngine {
      * 3. Checks collision when an asteroid reaches SPACESHIP_ROW (row 5).
      * 4. Automatically restarts with 3 lives when lives reach 0.
      */
-    fun gameTick(context: Context, onToast: (String) -> Unit) {
+    fun gameTick() {
         if (gameState.isPaused) return
 
         // 1. Advance existing asteroids by 1 row step
@@ -106,15 +110,16 @@ class GameEngine {
 
         if (hasCrashThisTick) {
             newLives -= 1
-            VibrationHelper.triggerVibration(context, 500L)
+            SignalManager.getInstance().vibrate(500L)
         }
 
         val newScore = gameState.score + newlyScoredPoints
-        val newHighScore = maxOf(gameState.highScore, newScore)
+        SharedPreferencesManager.getInstance().saveHighScore(newScore)
+        val newHighScore = SharedPreferencesManager.getInstance().getHighScore()
 
         if (newLives <= 0) {
             // Automatically restart game with 3 lives when reaching 0 lives
-            onToast("Game Over! Restarting...")
+            SignalManager.getInstance().toast("Game Over! Restarting...")
             gameState = gameState.copy(
                 screen = GameScreen.GAMEPLAY,
                 currentLane = 1,
@@ -127,7 +132,7 @@ class GameEngine {
             spawnCounter = 0
         } else {
             if (hasCrashThisTick) {
-                onToast("Crash! -1 Life")
+                SignalManager.getInstance().toast("Crash! -1 Life")
             }
             gameState = gameState.copy(
                 lives = newLives,
@@ -138,19 +143,20 @@ class GameEngine {
         }
     }
 
-    private fun checkImmediateCollision(context: Context, newLane: Int, onToast: (String) -> Unit) {
+    private fun checkImmediateCollision(newLane: Int) {
         val hitAsteroid = gameState.activeAsteroids.find {
             it.row == SPACESHIP_ROW && it.lane == newLane && !it.hasHitPlayer
         } ?: return
 
         val newLives = gameState.lives - 1
-        val newHighScore = maxOf(gameState.highScore, gameState.score)
+        SharedPreferencesManager.getInstance().saveHighScore(gameState.score)
+        val newHighScore = SharedPreferencesManager.getInstance().getHighScore()
 
-        VibrationHelper.triggerVibration(context, 500L)
+        SignalManager.getInstance().vibrate(500L)
 
         if (newLives <= 0) {
             // Automatically restart game with 3 lives when reaching 0 lives
-            onToast("Game Over! Restarting...")
+            SignalManager.getInstance().toast("Game Over! Restarting...")
             gameState = gameState.copy(
                 screen = GameScreen.GAMEPLAY,
                 currentLane = 1,
@@ -162,7 +168,7 @@ class GameEngine {
             )
             spawnCounter = 0
         } else {
-            onToast("Crash! -1 Life")
+            SignalManager.getInstance().toast("Crash! -1 Life")
             val updatedAsteroids = gameState.activeAsteroids.map {
                 if (it.id == hitAsteroid.id) it.copy(hasHitPlayer = true) else it
             }
