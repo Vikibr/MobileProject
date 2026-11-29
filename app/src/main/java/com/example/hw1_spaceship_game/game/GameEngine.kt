@@ -20,23 +20,6 @@ class GameEngine {
         const val SPACESHIP_ROW = 5
     }
 
-    fun selectSpeed(speed: GameSpeed) {
-        gameState = gameState.copy(speed = speed)
-    }
-
-    fun resetGame() {
-        gameState = gameState.copy(
-            screen = GameScreen.GAMEPLAY,
-            currentLane = 1,
-            lives = 3,
-            score = 0,
-            activeAsteroids = emptyList(),
-            activeExplosions = emptyList(),
-            isPaused = false,
-        )
-        spawnCounter = 0
-    }
-
     fun moveLeft(context: Context, onToast: (String) -> Unit) {
         if (gameState.isPaused) return
         if (gameState.currentLane > 0) {
