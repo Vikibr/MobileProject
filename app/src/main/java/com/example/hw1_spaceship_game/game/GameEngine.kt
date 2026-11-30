@@ -3,17 +3,13 @@ package com.example.hw1_spaceship_game.game
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.example.hw1_spaceship_game.utilities.SharedPreferencesManager
 import com.example.hw1_spaceship_game.utilities.SignalManager
 import kotlin.random.Random
 
+// Core game engine controlling state, 3-lane spaceship position, falling asteroids, collisions, and scores.
 class GameEngine {
 
-    var gameState by mutableStateOf(
-        GameState(
-            highScore = SharedPreferencesManager.getInstance().getHighScore()
-        )
-    )
+    var gameState by mutableStateOf(GameState())
         private set
 
     private var nextAsteroidId = 1L
@@ -24,6 +20,7 @@ class GameEngine {
         const val SPACESHIP_ROW = 5
     }
 
+    // Shifts spaceship left by 1 lane and checks for collisions
     fun moveLeft() {
         if (gameState.isPaused) return
         if (gameState.currentLane > 0) {
@@ -33,6 +30,7 @@ class GameEngine {
         }
     }
 
+    // Shifts spaceship right by 1 lane and checks for collisions
     fun moveRight() {
         if (gameState.isPaused) return
         if (gameState.currentLane < TOTAL_LANES - 1) {
@@ -51,11 +49,10 @@ class GameEngine {
     }
 
     /**
-     * Executes discrete matrix grid step movement logic:
-     * 1. Advances active asteroids by 1 grid row step (row -> row + 1).
-     * 2. Spawns new asteroid at row 0.
-     * 3. Checks collision when an asteroid reaches SPACESHIP_ROW (row 5).
-     * 4. Automatically restarts with 3 lives when lives reach 0.
+     * Main game loop tick:
+     * 1. Advances active asteroids down 1 row.
+     * 2. Spawns new asteroids at top row.
+     * 3. Handles collisions and auto-restarts with 3 lives when lives reach 0.
      */
     fun gameTick() {
         if (gameState.isPaused) return
@@ -114,8 +111,6 @@ class GameEngine {
         }
 
         val newScore = gameState.score + newlyScoredPoints
-        SharedPreferencesManager.getInstance().saveHighScore(newScore)
-        val newHighScore = SharedPreferencesManager.getInstance().getHighScore()
 
         if (newLives <= 0) {
             // Automatically restart game with 3 lives when reaching 0 lives
@@ -125,7 +120,6 @@ class GameEngine {
                 currentLane = 1,
                 lives = 3,
                 score = 0,
-                highScore = newHighScore,
                 activeAsteroids = emptyList(),
                 activeExplosions = emptyList(),
             )
@@ -137,7 +131,6 @@ class GameEngine {
             gameState = gameState.copy(
                 lives = newLives,
                 score = newScore,
-                highScore = newHighScore,
                 activeAsteroids = finalAsteroids,
             )
         }
@@ -149,8 +142,6 @@ class GameEngine {
         } ?: return
 
         val newLives = gameState.lives - 1
-        SharedPreferencesManager.getInstance().saveHighScore(gameState.score)
-        val newHighScore = SharedPreferencesManager.getInstance().getHighScore()
 
         SignalManager.getInstance().vibrate(500L)
 
@@ -162,7 +153,6 @@ class GameEngine {
                 currentLane = 1,
                 lives = 3,
                 score = 0,
-                highScore = newHighScore,
                 activeAsteroids = emptyList(),
                 activeExplosions = emptyList(),
             )
@@ -174,7 +164,6 @@ class GameEngine {
             }
             gameState = gameState.copy(
                 lives = newLives,
-                highScore = newHighScore,
                 activeAsteroids = updatedAsteroids,
             )
         }

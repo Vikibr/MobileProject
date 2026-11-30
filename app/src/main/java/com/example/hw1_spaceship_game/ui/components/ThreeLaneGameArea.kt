@@ -60,7 +60,7 @@ fun ThreeLaneGameArea(
             .navigationBarsPadding()
             .padding(bottom = 16.dp)
     ) {
-        // 1. Top HUD Bar (Safely below status/notification bar)
+        // 1. Top Bar (Safely below status/notification bar)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -219,6 +219,7 @@ fun ThreeLaneGameArea(
     }
 }
 
+// For screen preview
 @Preview(showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun ThreeLaneGameAreaPreview() {

@@ -32,10 +32,12 @@ class SignalManager private constructor(context: Context) {
         }
     }
 
+    // Displays a Toast message
     fun toast(text: String, duration: ToastLength = ToastLength.SHORT) {
         Toast.makeText(context, text, duration.length).show()
     }
 
+    // Triggers device vibration haptic feedback
     fun vibrate(durationMs: Long = 500L) {
         try {
             val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
