@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hw1_spaceship_game.R
 import com.example.hw1_spaceship_game.game.Asteroid
+import com.example.hw1_spaceship_game.game.ControlMode
+import com.example.hw1_spaceship_game.game.GameEngine
 import com.example.hw1_spaceship_game.game.GameState
 import com.example.hw1_spaceship_game.ui.theme.HW1SpaceshipGameTheme
 import kotlin.math.roundToInt
@@ -49,6 +52,7 @@ fun ThreeLaneGameArea(
     gameState: GameState,
     onMoveLeft: () -> Unit,
     onMoveRight: () -> Unit,
+    onBackToMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -68,7 +72,27 @@ fun ThreeLaneGameArea(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LivesIndicator(currentLives = gameState.lives)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onBackToMenu,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1E293B)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFF00E5FF)),
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = "⬅️ Menu",
+                        color = Color(0xFF00E5FF),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                LivesIndicator(currentLives = gameState.lives)
+            }
 
             Box(
                 modifier = Modifier
@@ -77,12 +101,12 @@ fun ThreeLaneGameArea(
                         shape = RoundedCornerShape(12.dp)
                     )
                     .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
                     text = "SCORE: ${gameState.score}",
                     color = Color(0xFF00E5FF),
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -90,12 +114,12 @@ fun ThreeLaneGameArea(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 2. Main 3-Lane Grid Play Area
+        // 2. Main 5-Lane Grid Play Area
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 12.dp)
                 .background(
                     Color(0xFF0F172A).copy(alpha = 0.7f),
                     shape = RoundedCornerShape(16.dp)
@@ -104,15 +128,15 @@ fun ThreeLaneGameArea(
         ) {
             val totalWidthPx = constraints.maxWidth.toFloat()
             val totalHeightPx = constraints.maxHeight.toFloat()
-            val laneWidthPx = totalWidthPx / 3f
-            val rowHeightPx = totalHeightPx / 6f
+            val laneWidthPx = totalWidthPx / GameEngine.TOTAL_LANES.toFloat() // 5 Lanes
+            val rowHeightPx = totalHeightPx / 8f // 8 Rows (0..7)
 
-            val astSizePx = with(density) { 54.dp.toPx() }
-            val shipSizePx = with(density) { 60.dp.toPx() }
+            val astSizePx = with(density) { 42.dp.toPx() }
+            val shipSizePx = with(density) { 48.dp.toPx() }
 
-            // Lane Dividers
+            // 5 Vertical Lane Dividers
             Row(modifier = Modifier.fillMaxSize()) {
-                repeat(3) {
+                repeat(GameEngine.TOTAL_LANES) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -125,7 +149,7 @@ fun ThreeLaneGameArea(
                 }
             }
 
-            // Render Moving Asteroids
+            // Render Moving Asteroids across 5 lanes
             for (asteroid in gameState.activeAsteroids) {
                 val yPos = asteroid.row * rowHeightPx + (rowHeightPx / 2f) - (astSizePx / 2f)
                 val xPos = asteroid.lane * laneWidthPx + (laneWidthPx / 2f) - (astSizePx / 2f)
@@ -135,7 +159,7 @@ fun ThreeLaneGameArea(
                         painter = painterResource(id = R.drawable.ic_explosion),
                         contentDescription = "Explosion",
                         modifier = Modifier
-                            .size(58.dp)
+                            .size(46.dp)
                             .offset { IntOffset(xPos.roundToInt(), yPos.roundToInt()) }
                     )
                 } else {
@@ -143,77 +167,79 @@ fun ThreeLaneGameArea(
                         painter = painterResource(id = R.drawable.ic_asteroid),
                         contentDescription = "Asteroid",
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(42.dp)
                             .offset { IntOffset(xPos.roundToInt(), yPos.roundToInt()) }
                     )
                 }
             }
 
-            // Render Player Spaceship at Row 5
+            // Render Player Spaceship at Row 7 across 5 lanes (0..4)
             val animatedSpaceshipX by animateFloatAsState(
                 targetValue = gameState.currentLane * laneWidthPx + (laneWidthPx / 2f) - (shipSizePx / 2f),
                 animationSpec = tween(durationMillis = 150),
                 label = "SpaceshipLaneAnimation"
             )
-            val spaceshipY = 5 * rowHeightPx + (rowHeightPx / 2f) - (shipSizePx / 2f)
+            val spaceshipY = GameEngine.SPACESHIP_ROW * rowHeightPx + (rowHeightPx / 2f) - (shipSizePx / 2f)
 
             Image(
                 painter = painterResource(id = R.drawable.ic_spaceship),
                 contentDescription = "Spaceship",
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(48.dp)
                     .offset { IntOffset(animatedSpaceshipX.roundToInt(), spaceshipY.roundToInt()) }
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        // 3. Bottom Controls - Show arrow buttons ONLY when NOT in Sensor Mode
+        if (gameState.controlMode != ControlMode.SENSOR) {
+            Spacer(modifier = Modifier.height(14.dp))
 
-        // 3. Arrow-Only Bottom Controls (Safely above system navigation buttons)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = onMoveLeft,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(68.dp)
-                    .padding(end = 12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1E293B)
-                ),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.5.dp, Color(0xFF00E5FF))
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_left),
-                    contentDescription = "Move Left",
-                    tint = Color(0xFF00E5FF),
-                    modifier = Modifier.size(44.dp)
-                )
-            }
+                Button(
+                    onClick = onMoveLeft,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(68.dp)
+                        .padding(end = 12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1E293B)
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFF00E5FF))
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_left),
+                        contentDescription = "Move Left",
+                        tint = Color(0xFF00E5FF),
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
 
-            Button(
-                onClick = onMoveRight,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(68.dp)
-                    .padding(start = 12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1E293B)
-                ),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.5.dp, Color(0xFF00E5FF))
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_right),
-                    contentDescription = "Move Right",
-                    tint = Color(0xFF00E5FF),
-                    modifier = Modifier.size(44.dp)
-                )
+                Button(
+                    onClick = onMoveRight,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(68.dp)
+                        .padding(start = 12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1E293B)
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFF00E5FF))
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_right),
+                        contentDescription = "Move Right",
+                        tint = Color(0xFF00E5FF),
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
             }
         }
     }
@@ -231,11 +257,12 @@ fun ThreeLaneGameAreaPreview() {
                     score = 120,
                     activeAsteroids = listOf(
                         Asteroid(id = 1L, lane = 0, row = 1),
-                        Asteroid(id = 2L, lane = 2, row = 3)
+                        Asteroid(id = 2L, lane = 4, row = 3)
                     )
                 ),
                 onMoveLeft = {},
-                onMoveRight = {}
+                onMoveRight = {},
+                onBackToMenu = {}
             )
         }
     }

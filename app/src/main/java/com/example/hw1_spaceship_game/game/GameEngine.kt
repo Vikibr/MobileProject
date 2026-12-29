@@ -1,13 +1,23 @@
 package com.example.hw1_spaceship_game.game
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.hw1_spaceship_game.data.HighScoreEntity
+import com.example.hw1_spaceship_game.data.HighScoreRepository
+import com.example.hw1_spaceship_game.utilities.LocationHelper
 import com.example.hw1_spaceship_game.utilities.SignalManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-// Core game engine controlling state, 3-lane spaceship position, falling asteroids, collisions, and scores.
-class GameEngine {
+/**
+ * Core Game Engine controlling player movement across 5 lanes, falling obstacles,
+ * collision detection, scoring, and score persistence to Room Database.
+ */
+class GameEngine(private val repository: HighScoreRepository) {
 
     var gameState by mutableStateOf(GameState())
         private set
@@ -16,13 +26,48 @@ class GameEngine {
     private var spawnCounter = 0
 
     companion object {
-        const val TOTAL_LANES = 3
-        const val SPACESHIP_ROW = 5
+        const val TOTAL_LANES = 5
+        const val SPACESHIP_ROW = 7 // 8 rows total: 0..7
     }
 
-    // Shifts spaceship left by 1 lane and checks for collisions
+    fun setSpeed(speed: GameSpeed) {
+        if (gameState.speed != speed) {
+            gameState = gameState.copy(speed = speed)
+        }
+    }
+
+    fun startGame(mode: ControlMode) {
+        val selectedSpeed = when (mode) {
+            ControlMode.BUTTON_SLOW -> GameSpeed.SLOW
+            ControlMode.BUTTON_FAST -> GameSpeed.FAST
+            ControlMode.SENSOR -> GameSpeed.SLOW
+        }
+
+        gameState = gameState.copy(
+            screen = GameScreen.GAMEPLAY,
+            controlMode = mode,
+            speed = selectedSpeed,
+            currentLane = 2,
+            lives = 3,
+            score = 0,
+            activeAsteroids = emptyList(),
+            activeExplosions = emptyList(),
+            isPaused = false
+        )
+        spawnCounter = 0
+    }
+
+    fun goToMainMenu() {
+        gameState = gameState.copy(screen = GameScreen.MAIN_MENU, isPaused = false)
+    }
+
+    fun goToHighScores() {
+        gameState = gameState.copy(screen = GameScreen.HIGH_SCORES, isPaused = false)
+    }
+
+    // Move spaceship 1 lane to the left
     fun moveLeft() {
-        if (gameState.isPaused) return
+        if (gameState.isPaused || gameState.screen != GameScreen.GAMEPLAY) return
         if (gameState.currentLane > 0) {
             val newLane = gameState.currentLane - 1
             gameState = gameState.copy(currentLane = newLane)
@@ -30,9 +75,9 @@ class GameEngine {
         }
     }
 
-    // Shifts spaceship right by 1 lane and checks for collisions
+    // Move spaceship 1 lane to the right
     fun moveRight() {
-        if (gameState.isPaused) return
+        if (gameState.isPaused || gameState.screen != GameScreen.GAMEPLAY) return
         if (gameState.currentLane < TOTAL_LANES - 1) {
             val newLane = gameState.currentLane + 1
             gameState = gameState.copy(currentLane = newLane)
@@ -41,30 +86,33 @@ class GameEngine {
     }
 
     fun pauseGame() {
-        gameState = gameState.copy(isPaused = true)
+        if (gameState.screen == GameScreen.GAMEPLAY) {
+            gameState = gameState.copy(isPaused = true)
+        }
     }
 
     fun resumeGame() {
-        gameState = gameState.copy(isPaused = false)
+        if (gameState.screen == GameScreen.GAMEPLAY) {
+            gameState = gameState.copy(isPaused = false)
+        }
     }
 
     /**
-     * Main game loop tick:
-     * 1. Advances active asteroids down 1 row.
-     * 2. Spawns new asteroids at top row.
-     * 3. Handles collisions and auto-restarts with 3 lives when lives reach 0.
+     * Advances game tick:
+     * 1. Moves falling asteroids down 1 row step.
+     * 2. Spawns new obstacles at row 0.
+     * 3. Checks for collisions at row 7.
      */
-    fun gameTick() {
-        if (gameState.isPaused) return
+    fun gameTick(context: Context) {
+        if (gameState.isPaused || gameState.screen != GameScreen.GAMEPLAY) return
 
-        // 1. Advance existing asteroids by 1 row step
+        // Advance existing asteroids
         val updatedAsteroids = mutableListOf<Asteroid>()
         var newlyScoredPoints = 0
 
         for (ast in gameState.activeAsteroids) {
             val nextRow = ast.row + 1
             if (nextRow > SPACESHIP_ROW) {
-                // Passed spaceship safely beyond grid
                 if (!ast.hasHitPlayer) {
                     newlyScoredPoints += 10
                 }
@@ -73,7 +121,7 @@ class GameEngine {
             }
         }
 
-        // 2. Spawn new asteroid at top row (row 0)
+        // Spawn new obstacles at top row
         spawnCounter++
         if (spawnCounter % 2 == 0) {
             val occupiedTopLanes = updatedAsteroids.filter { it.row == 0 }.map { it.lane }.toSet()
@@ -85,14 +133,14 @@ class GameEngine {
                         Asteroid(
                             id = nextAsteroidId++,
                             lane = spawnLane,
-                            row = 0,
+                            row = 0
                         )
                     )
                 }
             }
         }
 
-        // 3. Collision detection at bottom row (SPACESHIP_ROW)
+        // Collision detection at player row
         var newLives = gameState.lives
         var hasCrashThisTick = false
 
@@ -113,17 +161,7 @@ class GameEngine {
         val newScore = gameState.score + newlyScoredPoints
 
         if (newLives <= 0) {
-            // Automatically restart game with 3 lives when reaching 0 lives
-            SignalManager.getInstance().toast("Game Over! Restarting...")
-            gameState = gameState.copy(
-                screen = GameScreen.GAMEPLAY,
-                currentLane = 1,
-                lives = 3,
-                score = 0,
-                activeAsteroids = emptyList(),
-                activeExplosions = emptyList(),
-            )
-            spawnCounter = 0
+            handleGameOver(context, newScore)
         } else {
             if (hasCrashThisTick) {
                 SignalManager.getInstance().toast("Crash! -1 Life")
@@ -131,7 +169,7 @@ class GameEngine {
             gameState = gameState.copy(
                 lives = newLives,
                 score = newScore,
-                activeAsteroids = finalAsteroids,
+                activeAsteroids = finalAsteroids
             )
         }
     }
@@ -142,21 +180,10 @@ class GameEngine {
         } ?: return
 
         val newLives = gameState.lives - 1
-
         SignalManager.getInstance().vibrate(500L)
 
         if (newLives <= 0) {
-            // Automatically restart game with 3 lives when reaching 0 lives
-            SignalManager.getInstance().toast("Game Over! Restarting...")
-            gameState = gameState.copy(
-                screen = GameScreen.GAMEPLAY,
-                currentLane = 1,
-                lives = 3,
-                score = 0,
-                activeAsteroids = emptyList(),
-                activeExplosions = emptyList(),
-            )
-            spawnCounter = 0
+            gameState = gameState.copy(lives = 0)
         } else {
             SignalManager.getInstance().toast("Crash! -1 Life")
             val updatedAsteroids = gameState.activeAsteroids.map {
@@ -164,8 +191,36 @@ class GameEngine {
             }
             gameState = gameState.copy(
                 lives = newLives,
-                activeAsteroids = updatedAsteroids,
+                activeAsteroids = updatedAsteroids
             )
         }
+    }
+
+    // Save final score and current device location to Room Database on game over
+    private fun handleGameOver(context: Context, finalScore: Int) {
+        SignalManager.getInstance().toast("Game Over! Saving Score...")
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val location = LocationHelper.getCurrentLocation(context)
+            val record = HighScoreEntity(
+                playerName = "Space Pilot",
+                score = finalScore,
+                timestamp = System.currentTimeMillis(),
+                latitude = location?.first,
+                longitude = location?.second
+            )
+            repository.insertScore(record)
+        }
+
+        gameState = gameState.copy(
+            screen = GameScreen.GAMEPLAY,
+            controlMode = gameState.controlMode,
+            currentLane = 2,
+            lives = 3,
+            score = 0,
+            activeAsteroids = emptyList(),
+            activeExplosions = emptyList()
+        )
+        spawnCounter = 0
     }
 }
